@@ -1,88 +1,205 @@
 from commands.base_command import BaseCommand
+from widgets.form_command_tab import FormCommandTab
 
 COMMAND_DESCRIPTION = "添加依赖到 Cargo.toml 清单文件"
-
-OPTION_TRANSLATIONS = {
-    '--no-default-features': '禁用默认特性',
-    '--default-features': '重新启用默认特性',
-    '-F': '要激活的特性',
-    '--features': '要激活的特性',
-    '--optional': '标记为可选依赖',
-    '--no-optional': '标记为必需依赖',
-    '--public': '标记为公共依赖(不稳定)',
-    '--no-public': '标记为私有依赖(不稳定)',
-    '--rename': '重命名依赖',
-    '-n': '试运行',
-    '--dry-run': '试运行',
-    '-v': '详细输出',
-    '--verbose': '详细输出',
-    '-q': '安静模式',
-    '--quiet': '安静模式',
-    '--color': '着色',
-    '--config': '覆盖配置值',
-    '-Z': '不稳定标志',
-    '-h': '打印帮助',
-    '--help': '打印帮助',
-    '--manifest-path': 'Cargo.toml 路径',
-    '--lockfile-path': 'Cargo.lock 路径(不稳定)',
-    '--ignore-rust-version': '忽略 rust-version 规范',
-    '--locked': '断言 Cargo.lock 保持不变',
-    '--offline': '离线运行',
-    '--frozen': '冻结模式',
-    '-p': '要修改的包',
-    '--package': '要修改的包',
-    '--path': '本地 crate 的文件系统路径',
-    '--base': '添加本地 crate 时使用的路径基础(不稳定)',
-    '--git': 'Git 仓库位置',
-    '--branch': 'Git 分支',
-    '--tag': 'Git 标签',
-    '--rev': 'Git 引用',
-    '--registry': '此依赖的包注册表',
-    '--dev': '添加为开发依赖',
-    '--build': '添加为构建依赖',
-    '--target': '添加到指定目标平台',
-}
-
-DESCRIPTION_TRANSLATIONS = {
-    'Disable the default features': '禁用默认特性',
-    'Re-enable the default features': '重新启用默认特性',
-    'Space or comma separated list of features to activate': '要激活的特性列表(空格或逗号分隔)',
-    'Mark the dependency as optional': '将依赖标记为可选。包名将作为 crate 的特性公开。',
-    'Mark the dependency as required': '将依赖标记为必需。该包将从特性中移除。',
-    'Mark the dependency as public (unstable)': '将依赖标记为公共(不稳定)。该依赖可以在库的公共 API 中引用。',
-    'Mark the dependency as private (unstable)': '将依赖标记为私有(不稳定)。虽然可以在实现中使用该 crate,但不能在公共 API 中引用。',
-    'Rename the dependency': '重命名依赖。示例用途:依赖同一 crate 的多个版本;依赖来自不同注册表的同名 crate。',
-    "Don't actually write the manifest": '不实际写入清单文件',
-    'Use verbose output (-vv very verbose/build.rs output)': '使用详细输出(-vv 非常详细/build.rs 输出)',
-    'Do not print cargo log messages': '不打印 cargo 日志消息',
-    'Coloring': '着色选项',
-    'Override a configuration value': '覆盖配置值',
-    "Unstable (nightly-only) flags to Cargo, see 'cargo -Z help' for details": '不稳定(仅 nightly)标志,详见 cargo -Z help',
-    "Print help (see a summary with '-h')": '打印帮助(使用 -h 查看摘要)',
-    'Path to Cargo.toml': 'Cargo.toml 文件路径',
-    'Path to Cargo.lock (unstable)': 'Cargo.lock 文件路径(不稳定)',
-    'Ignore `rust-version` specification in packages': '忽略包中的 rust-version 规范',
-    'Assert that `Cargo.lock` will remain unchanged': '断言 Cargo.lock 保持不变',
-    'Run without accessing the network': '离线运行,不访问网络',
-    'Equivalent to specifying both --locked and --offline': '等同于同时指定 --locked 和 --offline',
-    'Package to modify': '要修改的包',
-    'Filesystem path to local crate to add': '要添加的本地 crate 的文件系统路径',
-    'The path base to use when adding from a local crate (unstable).': '从本地 crate 添加时使用的路径基础(不稳定)',
-    'Git repository location': 'Git 仓库位置。如果没有其他信息,cargo 将使用主分支的最新提交。',
-    'Git branch to download the crate from': '下载 crate 的 Git 分支',
-    'Git tag to download the crate from': '下载 crate 的 Git 标签',
-    'Git reference to download the crate from': '下载 crate 的 Git 引用。这是通用选项,处理远程仓库中的哈希到命名引用。',
-    'Package registry for this dependency': '此依赖的包注册表',
-    'Add as development dependency': '添加为开发依赖。开发依赖不用于构建包,但用于编译测试、示例和基准测试。这些依赖不会传播到依赖此包的其他包。',
-    'Add as build dependency': '添加为构建依赖。构建依赖仅可用于构建脚本(build.rs 文件)。',
-    'Add as dependency to the given target platform': '添加到指定目标平台的依赖',
-}
 
 
 class AddCommand(BaseCommand):
     def __init__(self, help_text):
         super().__init__("add", help_text)
         self.command_description = COMMAND_DESCRIPTION
-        self.option_translations = OPTION_TRANSLATIONS
-        self.description_translations = DESCRIPTION_TRANSLATIONS
 
+    def create_tab(self):
+        """创建表单式的命令标签页"""
+        return FormCommandTab(
+            command_name=self.command_name,
+            command_description=self.command_description,
+            form_config=self.get_form_config()
+        )
+
+    def get_form_config(self):
+        """获取表单配置"""
+        return {
+            "sections": [
+                {
+                    "title": "依赖信息",
+                    "fields": [
+                        {
+                            "type": "text",
+                            "name": "DEP_ID",
+                            "label": "依赖包名",
+                            "placeholder": "例如: serde 或 serde@1.0 (必填)",
+                            "option": ""
+                        },
+                        {
+                            "type": "text",
+                            "name": "--rename",
+                            "label": "重命名依赖",
+                            "placeholder": "为依赖指定别名 (可选)"
+                        }
+                    ]
+                },
+                {
+                    "title": "特性选择",
+                    "fields": [
+                        {
+                            "type": "text",
+                            "name": "--features",
+                            "label": "要激活的特性",
+                            "placeholder": "特性列表 (空格或逗号分隔)",
+                            "option": "-F"
+                        },
+                        {
+                            "type": "checkbox",
+                            "name": "--no-default-features",
+                            "label": "禁用默认特性"
+                        },
+                        {
+                            "type": "checkbox",
+                            "name": "--default-features",
+                            "label": "重新启用默认特性"
+                        }
+                    ]
+                },
+                {
+                    "title": "依赖类型",
+                    "fields": [
+                        {
+                            "type": "checkbox",
+                            "name": "--optional",
+                            "label": "标记为可选依赖"
+                        },
+                        {
+                            "type": "checkbox",
+                            "name": "--dev",
+                            "label": "添加为开发依赖"
+                        },
+                        {
+                            "type": "checkbox",
+                            "name": "--build",
+                            "label": "添加为构建依赖"
+                        },
+                        {
+                            "type": "text",
+                            "name": "--target",
+                            "label": "目标平台",
+                            "placeholder": "添加到指定目标平台 (可选)"
+                        }
+                    ]
+                },
+                {
+                    "title": "依赖来源",
+                    "fields": [
+                        {
+                            "type": "text",
+                            "name": "--path",
+                            "label": "本地路径",
+                            "placeholder": "本地 crate 的文件系统路径 (可选)"
+                        },
+                        {
+                            "type": "text",
+                            "name": "--git",
+                            "label": "Git 仓库",
+                            "placeholder": "Git 仓库 URL (可选)"
+                        },
+                        {
+                            "type": "text",
+                            "name": "--branch",
+                            "label": "Git 分支",
+                            "placeholder": "Git 分支名 (可选)"
+                        },
+                        {
+                            "type": "text",
+                            "name": "--tag",
+                            "label": "Git 标签",
+                            "placeholder": "Git 标签名 (可选)"
+                        },
+                        {
+                            "type": "text",
+                            "name": "--rev",
+                            "label": "Git 引用",
+                            "placeholder": "Git 提交哈希或引用 (可选)"
+                        },
+                        {
+                            "type": "text",
+                            "name": "--registry",
+                            "label": "注册表",
+                            "placeholder": "包注册表名称 (可选)"
+                        }
+                    ]
+                },
+                {
+                    "title": "输出选项",
+                    "fields": [
+                        {
+                            "type": "checkbox",
+                            "name": "--dry-run",
+                            "label": "试运行 (不实际写入)",
+                            "option": "-n"
+                        },
+                        {
+                            "type": "checkbox",
+                            "name": "--verbose",
+                            "label": "详细输出",
+                            "option": "-v"
+                        },
+                        {
+                            "type": "checkbox",
+                            "name": "--quiet",
+                            "label": "静默模式",
+                            "option": "-q"
+                        },
+                        {
+                            "type": "select",
+                            "name": "--color",
+                            "label": "颜色输出",
+                            "options": ["auto", "always", "never"]
+                        }
+                    ]
+                },
+                {
+                    "title": "包选择",
+                    "fields": [
+                        {
+                            "type": "text",
+                            "name": "--package",
+                            "label": "包名称",
+                            "placeholder": "要修改的包 (可选)",
+                            "option": "-p"
+                        }
+                    ]
+                },
+
+                {
+                    "title": "清单选项",
+                    "fields": [
+                        {
+                            "type": "text",
+                            "name": "--manifest-path",
+                            "label": "Cargo.toml 路径",
+                            "placeholder": "Cargo.toml 文件路径 (可选)"
+                        },
+                        {
+                            "type": "checkbox",
+                            "name": "--ignore-rust-version",
+                            "label": "忽略 rust-version 规范"
+                        },
+                        {
+                            "type": "checkbox",
+                            "name": "--locked",
+                            "label": "锁定依赖版本"
+                        },
+                        {
+                            "type": "checkbox",
+                            "name": "--offline",
+                            "label": "离线模式"
+                        },
+                        {
+                            "type": "checkbox",
+                            "name": "--frozen",
+                            "label": "冻结模式"
+                        }
+                    ]
+                }
+            ]
+        }
